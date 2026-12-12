@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PriceHawk — Python Price Tracker Bot</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo">📉</div>
+        <div>
+          <h1>PriceHawk</h1>
+          <p class="muted">Automated Price Monitor &amp; Drop Alert Bot</p>
+        </div>
+      </div>
+      <div class="actions">
+        <button id="btn-check-all" class="btn btn-primary btn-sm">🔄 Check All Now</button>
+        <button id="btn-test-notify" class="btn btn-ghost btn-sm">🔔 Test Alerts</button>
+        <button id="btn-theme" class="btn btn-ghost btn-sm">☀️</button>
+      </div>
+    </header>
+
+    <!-- Add Product Card -->
+    <section class="card">
+      <h2>Track a New Product</h2>
+      <form id="add-form" class="form">
+        <div class="form-row">
+          <div class="field grow">
+            <label for="p-url">Product URL *</label>
+            <input type="url" id="p-url" placeholder="https://store.example.com/product/..." required />
+          </div>
+          <div class="field">
+            <label for="p-target">Target Price (optional)</label>
+            <input type="number" id="p-target" step="0.01" min="0" placeholder="e.g. 79.99" />
+          </div>
+          <div class="field">
+            <label for="p-drop">Drop Alert (%)</label>
+            <input type="number" id="p-drop" step="0.5" min="0.5" value="5" />
+          </div>
+          <div class="field">
+            <label for="p-interval">Check Every (min)</label>
+            <input type="number" id="p-interval" min="1" value="30" />
+          </div>
+        </div>
+        <details class="advanced">
+          <summary>Optional Overrides (Custom Title &amp; CSS Price Selector)</summary>
+          <div class="form-row" style="margin-top:10px;">
+            <div class="field grow">
+              <label for="p-title">Custom Label</label>
+              <input type="text" id="p-title" placeholder="Auto-detected from page if blank" />
+            </div>
+            <div class="field grow">
+              <label for="p-sel">Custom CSS Selector</label>
+              <input type="text" id="p-sel" placeholder="Auto-detects JSON-LD / Meta / Common stores if blank" />
+            </div>
+          </div>
+        </details>
+        <div class="form-actions">
+          <button type="submit" id="btn-add" class="btn btn-primary">+ Track Product</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Tabs -->
+    <nav class="tabs" id="main-tabs">
+      <button class="tab active" data-tab="products">🛍️ Tracked Products (<span id="cnt-products">0</span>)</button>
+      <button class="tab" data-tab="alerts">🔔 Alert History (<span id="cnt-alerts">0</span>)</button>
+      <button class="tab" data-tab="channels">📡 Notification Channels</button>
+    </nav>
+
+    <!-- Products Grid -->
+    <section id="panel-products" class="products-grid"></section>
+
+    <!-- Alerts Log -->
+    <section id="panel-alerts" class="card hidden"></section>
+
+    <!-- Channels Status -->
+    <section id="panel-channels" class="card hidden"></section>
+  </div>
+
+  <!-- Price History Modal -->
+  <div id="chart-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop"></div>
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h3 id="chart-title">Price History</h3>
+          <p id="chart-sub" class="muted"></p>
+        </div>
+        <button id="btn-close-chart" class="icon-btn">✕</button>
+      </div>
+      <div id="chart-svg-wrap"></div>
+      <div id="chart-table" class="table-wrap"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="/app.js"></script>
+</body>
+</html>
