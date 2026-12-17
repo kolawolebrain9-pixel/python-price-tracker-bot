@@ -1,48 +1,30 @@
-# Python Price Tracker Bot (PriceHawk)
+# PriceHawk Commerce Watch (`python-price-tracker-bot`)
 
-A resilient, standalone Python price-monitoring bot featuring a **Web Dashboard with SVG price-history charts**, a **headless background scheduler**, **CLI**, universal multi-strategy price extraction, smart alert deduplication, and plug-and-play notification channels.
+A FastAPI + `curl_cffi` retail price tracker featuring a Modern Commerce Ivory & Market Green/Crimson dashboard, inline sparklines, interactive SVG price history charts, a built-in demo storefront simulator, background alert scheduler, and multi-channel notifications.
 
 ## Features
 
-- **Works Standalone Out of the Box**: No third-party bot account required — monitor products via the Web Dashboard (`http://127.0.0.1:8006`), background scheduler, and native desktop notifications.
-- **Universal 4-Stage Price Extractor**:
-  1. Custom CSS selector override (if provided)
-  2. Schema.org `application/ld+json` `Product` / `Offer` structured data
+- **Resilient Product Extraction (`curl_cffi` + `lxml`)**: Fetches retail URLs with Chrome TLS fingerprint impersonation (`curl_cffi`) and parses prices via:
+  1. Custom CSS selectors
+  2. Schema.org `application/ld+json` `Product` / `Offer`
   3. Open Graph / product `<meta>` tags
-  4. Common e-commerce store selectors (Amazon, eBay, Shopify, WooCommerce, generic)
-- **Multi-Currency Parser**: Handles `$`, `€`, `£`, `₦` (NGN), `¥`, `₹`, plus US (`1,299.99`) and European (`1.299,99`) formatting.
-- **Smart Alert Deduplication**: Alerts on target price hit, percentage drop, or back-in-stock — remembers `last_alerted_price` so you never get spammed on consecutive checks.
-- **Plug-and-Play Notifiers** (configure any combination in `.env`):
-  - Native **Desktop Notifications**
-  - **ntfy.sh** instant phone push notifications (no account required)
-  - **Discord / Slack / Generic JSON Webhooks**
-  - **Email (SMTP)**
-  - **Telegram** (optional)
+  4. Common retail selectors across `$`, `€`, `£`, `₦`, `¥`, `₹` (US & EU number formatting)
+- **Built-In Demo Storefront**: Click **Track Demo Store Item** and **Simulate Drop** directly in the UI to test live extraction, sparklines, target-price matching, and deduplicated alerts offline.
+- **Smart Alert Deduplication**: Evaluates target prices, percentage drops, and restocks without repeating alerts at identical price points.
+- **FastAPI OpenAPI Docs**: Pydantic v2 REST endpoints documented at `/docs`.
 
-## Quick Start
+## Setup & Run
 
 ```bash
-git clone https://github.com/kolawolebrain9-pixel/python-price-tracker-bot.git
-cd python-price-tracker-bot
-pip install -r requirements.txt
-
-# Optional: configure email, ntfy.sh, Discord webhook, or Telegram
-cp .env.example .env
-
-# Run Web Dashboard + Background Bot
-python3 app.py web
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/python app.py web
 ```
 
-### Headless Bot & CLI
+Opens at `http://127.0.0.1:8006` (`http://127.0.0.1:8006/docs`).
+
+## Tests
 
 ```bash
-python3 app.py add "https://example.com/product" --target 49.99 --interval 15
-python3 app.py check --all
-python3 app.py daemon
-```
-
-## Running Tests
-
-```bash
-python3 -m unittest discover -s tests -v
+.venv/bin/pytest -v tests/test_tracker.py
 ```

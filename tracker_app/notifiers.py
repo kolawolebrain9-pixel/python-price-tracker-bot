@@ -10,7 +10,7 @@ import smtplib
 import subprocess
 from typing import Any
 
-import requests
+import httpx
 
 
 def load_dotenv_file(env_path: str | Path = ".env") -> None:
@@ -106,15 +106,15 @@ class NotificationDispatcher:
                 hdrs = {"Title": title}
                 if product_url:
                     hdrs["Click"] = product_url
-                r = requests.post(
-                    f"{server}/{ntfy_topic}",
-                    data=message.encode("utf-8"),
-                    headers=hdrs,
-                    timeout=10,
-                )
-                if r.ok:
-                    sent.append("ntfy")
-            except requests.RequestException:
+                with httpx.Client(timeout=10.0) as client:
+                    r = client.post(
+                        f"{server}/{ntfy_topic}",
+                        content=message.encode("utf-8"),
+                        headers=hdrs,
+                    )
+                    if r.is_success:
+                        sent.append("ntfy")
+            except httpx.HTTPError:
                 pass
 
         # 3. Discord / Slack / Generic JSON Webhook
@@ -134,10 +134,11 @@ class NotificationDispatcher:
                         "url": product_url,
                         **(extra or {}),
                     }
-                r = requests.post(webhook_url, json=payload, timeout=10)
-                if r.ok:
-                    sent.append("webhook")
-            except requests.RequestException:
+                with httpx.Client(timeout=10.0) as client:
+                    r = client.post(webhook_url, json=payload)
+                    if r.is_success:
+                        sent.append("webhook")
+            except httpx.HTTPError:
                 pass
 
         # 4. SMTP Email
@@ -170,17 +171,17 @@ class NotificationDispatcher:
         tg_chat = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
         if tg_token and tg_chat:
             try:
-                r = requests.post(
-                    f"https://api.telegram.org/bot{tg_token}/sendMessage",
-                    json={
-                        "chat_id": tg_chat,
-                        "text": f"{title}\n{message}\n{product_url}".strip(),
-                    },
-                    timeout=10,
-                )
-                if r.ok:
-                    sent.append("telegram")
-            except requests.RequestException:
+                with httpx.Client(timeout=10.0) as client:
+                    r = client.post(
+                        f"https://api.telegram.org/bot{tg_token}/sendMessage",
+                        json={
+                            "chat_id": tg_chat,
+                            "text": f"{title}\n{message}\n{product_url}".strip(),
+                        },
+                    )
+                    if r.is_success:
+                        sent.append("telegram")
+            except httpx.HTTPError:
                 pass
 
         return sent

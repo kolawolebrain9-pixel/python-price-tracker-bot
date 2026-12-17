@@ -1,103 +1,285 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PriceHawk — Python Price Tracker Bot</title>
+  <title>PriceHawk · Commerce Price Watch</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
-  <div class="container">
+  <div class="commerce-shell">
     <header class="topbar">
-      <div class="brand">
-        <div class="logo">📉</div>
-        <div>
-          <h1>PriceHawk</h1>
-          <p class="muted">Automated Price Monitor &amp; Drop Alert Bot</p>
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="23 18 13.5 8.5 8.5 13.5 1 6"></polyline>
+              <polyline points="17 18 23 18 23 12"></polyline>
+            </svg>
+          </div>
+          <div>
+            <div class="brand-name">PriceHawk</div>
+            <div class="brand-sub">Retail Price Intelligence · curl_cffi TLS Engine</div>
+          </div>
         </div>
-      </div>
-      <div class="actions">
-        <button id="btn-check-all" class="btn btn-primary btn-sm">🔄 Check All Now</button>
-        <button id="btn-test-notify" class="btn btn-ghost btn-sm">🔔 Test Alerts</button>
-        <button id="btn-theme" class="btn btn-ghost btn-sm">☀️</button>
+
+        <div class="topbar-actions">
+          <button id="check-all-btn" class="secondary-btn" type="button">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="23 4 23 10 17 10"></polyline>
+              <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+            </svg>
+            Check All Now
+          </button>
+          <a class="ghost-btn" href="/docs" target="_blank" rel="noopener">API Docs</a>
+          <button id="theme-toggle" class="icon-btn" type="button" title="Toggle Trading Desk Dark / Modern Commerce Light" aria-label="Toggle color theme">
+            <svg id="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+            <svg id="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+              <circle cx="12" cy="12" r="5"></circle>
+              <line x1="12" y1="1" x2="12" y2="3"></line>
+              <line x1="12" y1="21" x2="12" y2="23"></line>
+              <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+              <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+              <line x1="1" y1="12" x2="3" y2="12"></line>
+              <line x1="21" y1="12" x2="23" y2="12"></line>
+              <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+              <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+            </svg>
+          </button>
+        </div>
       </div>
     </header>
 
-    <!-- Add Product Card -->
-    <section class="card">
-      <h2>Track a New Product</h2>
-      <form id="add-form" class="form">
-        <div class="form-row">
-          <div class="field grow">
-            <label for="p-url">Product URL *</label>
-            <input type="url" id="p-url" placeholder="https://store.example.com/product/..." required />
+    <main class="page-main">
+      <!-- KPI Strip -->
+      <section class="kpi-strip" aria-label="Price tracking metrics">
+        <article class="kpi-card">
+          <span class="kpi-label">Tracked Items</span>
+          <strong id="kpi-total-products" class="kpi-value">0</strong>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Target Deals Met</span>
+          <strong id="kpi-target-met" class="kpi-value accent-emerald">0</strong>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Avg Price Delta</span>
+          <strong id="kpi-avg-delta" class="kpi-value">0%</strong>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Alerts Fired</span>
+          <strong id="kpi-total-alerts" class="kpi-value">0</strong>
+        </article>
+      </section>
+
+      <!-- Workspace Tabs -->
+      <nav class="tab-bar" role="tablist" aria-label="PriceHawk sections">
+        <button class="tab-btn is-active" type="button" role="tab" data-tab="watchlist" aria-selected="true">Watchlist</button>
+        <button class="tab-btn" type="button" role="tab" data-tab="alerts" aria-selected="false">Alert Feed</button>
+        <button class="tab-btn" type="button" role="tab" data-tab="channels" aria-selected="false">Notification Channels</button>
+      </nav>
+
+      <!-- WATCHLIST TAB -->
+      <section id="tab-watchlist" class="watchlist-layout">
+        <!-- Add Product Panel -->
+        <aside class="panel add-panel">
+          <div class="panel-header">
+            <h1>Track New Product</h1>
+            <p>Extracts Schema.org JSON-LD, Open Graph meta tags, or custom CSS price selectors automatically.</p>
           </div>
-          <div class="field">
-            <label for="p-target">Target Price (optional)</label>
-            <input type="number" id="p-target" step="0.01" min="0" placeholder="e.g. 79.99" />
+
+          <div id="error-banner" class="error-banner" role="alert" hidden>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="8" x2="12" y2="12"></line>
+              <line x1="12" y1="16" x2="12.01" y2="16"></line>
+            </svg>
+            <span id="error-banner-text"></span>
           </div>
-          <div class="field">
-            <label for="p-drop">Drop Alert (%)</label>
-            <input type="number" id="p-drop" step="0.5" min="0.5" value="5" />
+
+          <form id="add-product-form" novalidate>
+            <div class="field-group">
+              <label for="prod-url">Product URL</label>
+              <input id="prod-url" type="url" required placeholder="https://store.example.com/product" />
+            </div>
+
+            <div class="two-col">
+              <div class="field-group">
+                <label for="prod-target">Target Price <span class="muted">(optional)</span></label>
+                <input id="prod-target" type="number" step="0.01" min="0.01" placeholder="299.99" />
+              </div>
+              <div class="field-group">
+                <label for="prod-drop">Drop Alert (%)</label>
+                <input id="prod-drop" type="number" step="0.5" min="0.5" max="95" value="5" />
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label for="prod-interval">Check Interval (minutes)</label>
+              <input id="prod-interval" type="number" min="1" max="10080" value="30" />
+            </div>
+
+            <details class="accordion">
+              <summary>
+                <span>Advanced Selector &amp; Label</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+              </summary>
+              <div class="accordion-body">
+                <div class="field-group">
+                  <label for="prod-selector">Custom CSS Price Selector</label>
+                  <input id="prod-selector" type="text" placeholder=".price-current" />
+                </div>
+                <div class="field-group">
+                  <label for="prod-title">Custom Display Name</label>
+                  <input id="prod-title" type="text" placeholder="Sony XM5 Headphones" />
+                </div>
+              </div>
+            </details>
+
+            <div class="form-actions">
+              <button id="track-submit-btn" class="primary-btn full-width" type="submit">Track Product</button>
+              <button id="track-demo-btn" class="secondary-btn full-width" type="button">Track Demo Store Item</button>
+            </div>
+          </form>
+        </aside>
+
+        <!-- Watchlist Products -->
+        <div class="panel catalog-panel">
+          <div class="catalog-toolbar">
+            <div>
+              <h2>Monitored Watchlist</h2>
+              <p id="watchlist-count-label" class="muted-small">0 products tracked</p>
+            </div>
+            <div class="filter-pills" role="group" aria-label="Filter tracked products">
+              <button class="filter-pill is-active" type="button" data-filter="all">All</button>
+              <button class="filter-pill" type="button" data-filter="target_met">Target Hit</button>
+              <button class="filter-pill" type="button" data-filter="dropped">Dropped</button>
+              <button class="filter-pill" type="button" data-filter="paused">Paused</button>
+            </div>
           </div>
-          <div class="field">
-            <label for="p-interval">Check Every (min)</label>
-            <input type="number" id="p-interval" min="1" value="30" />
+
+          <div id="products-list" class="products-list"></div>
+          <div id="products-empty" class="empty-state" hidden>
+            <h3>No products in this view</h3>
+            <p>Paste a retail URL on the left or click <strong>Track Demo Store Item</strong> to simulate a live price drop.</p>
           </div>
         </div>
-        <details class="advanced">
-          <summary>Optional Overrides (Custom Title &amp; CSS Price Selector)</summary>
-          <div class="form-row" style="margin-top:10px;">
-            <div class="field grow">
-              <label for="p-title">Custom Label</label>
-              <input type="text" id="p-title" placeholder="Auto-detected from page if blank" />
-            </div>
-            <div class="field grow">
-              <label for="p-sel">Custom CSS Selector</label>
-              <input type="text" id="p-sel" placeholder="Auto-detects JSON-LD / Meta / Common stores if blank" />
-            </div>
+      </section>
+
+      <!-- ALERT FEED TAB -->
+      <section id="tab-alerts" class="panel" hidden>
+        <div class="panel-header-row">
+          <div>
+            <h2>Price Drop &amp; Restock Alert Feed</h2>
+            <p class="muted-small">Deduplicated notifications triggered when target prices or percentage drops are met.</p>
           </div>
-        </details>
-        <div class="form-actions">
-          <button type="submit" id="btn-add" class="btn btn-primary">+ Track Product</button>
         </div>
-      </form>
-    </section>
+        <div id="alerts-list" class="alerts-list"></div>
+        <div id="alerts-empty" class="empty-state" hidden>
+          <h3>No alerts triggered yet</h3>
+          <p>When a tracked product hits your target price or drops by your configured threshold, alerts appear here.</p>
+        </div>
+      </section>
 
-    <!-- Tabs -->
-    <nav class="tabs" id="main-tabs">
-      <button class="tab active" data-tab="products">🛍️ Tracked Products (<span id="cnt-products">0</span>)</button>
-      <button class="tab" data-tab="alerts">🔔 Alert History (<span id="cnt-alerts">0</span>)</button>
-      <button class="tab" data-tab="channels">📡 Notification Channels</button>
-    </nav>
-
-    <!-- Products Grid -->
-    <section id="panel-products" class="products-grid"></section>
-
-    <!-- Alerts Log -->
-    <section id="panel-alerts" class="card hidden"></section>
-
-    <!-- Channels Status -->
-    <section id="panel-channels" class="card hidden"></section>
+      <!-- CHANNELS TAB -->
+      <section id="tab-channels" class="panel" hidden>
+        <div class="panel-header-row">
+          <div>
+            <h2>Notification Channels</h2>
+            <p class="muted-small">Configured via environment variables or local `.env` file.</p>
+          </div>
+          <button id="test-alert-btn" class="primary-btn" type="button">Send Test Alert</button>
+        </div>
+        <div id="channels-grid" class="channels-grid"></div>
+      </section>
+    </main>
   </div>
 
   <!-- Price History Modal -->
-  <div id="chart-modal" class="modal hidden" role="dialog" aria-modal="true">
-    <div class="modal-backdrop"></div>
-    <div class="modal-card">
-      <div class="modal-head">
+  <div id="history-modal" class="modal-backdrop" hidden>
+    <div class="modal-dialog history-dialog" role="dialog" aria-modal="true" aria-labelledby="history-modal-title">
+      <div class="modal-header">
         <div>
-          <h3 id="chart-title">Price History</h3>
-          <p id="chart-sub" class="muted"></p>
+          <h3 id="history-modal-title">Price History</h3>
+          <p id="history-modal-sub" class="muted-small"></p>
         </div>
-        <button id="btn-close-chart" class="icon-btn">✕</button>
+        <button id="close-history-btn" class="icon-btn" type="button" aria-label="Close history modal">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
       </div>
-      <div id="chart-svg-wrap"></div>
-      <div id="chart-table" class="table-wrap"></div>
+      <div class="history-stats">
+        <div class="h-stat"><span>Current</span><strong id="h-current">—</strong></div>
+        <div class="h-stat"><span>Lowest</span><strong id="h-low">—</strong></div>
+        <div class="h-stat"><span>Highest</span><strong id="h-high">—</strong></div>
+        <div class="h-stat"><span>Target</span><strong id="h-target">—</strong></div>
+      </div>
+      <div id="history-chart-box" class="history-chart-box"></div>
+      <div id="history-log-list" class="history-log-list"></div>
     </div>
   </div>
 
-  <div id="toast" class="toast hidden"></div>
+  <!-- Edit Thresholds Modal -->
+  <div id="edit-modal" class="modal-backdrop" hidden>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="edit-modal-title">
+      <div class="modal-header">
+        <h3 id="edit-modal-title">Edit Alert Thresholds</h3>
+        <button id="close-edit-btn" class="icon-btn" type="button" aria-label="Close edit dialog">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <form id="edit-product-form">
+        <div class="two-col">
+          <div class="field-group">
+            <label for="edit-target">Target Price</label>
+            <input id="edit-target" type="number" step="0.01" min="0.01" />
+          </div>
+          <div class="field-group">
+            <label for="edit-drop">Drop Alert (%)</label>
+            <input id="edit-drop" type="number" step="0.5" min="0.5" max="95" />
+          </div>
+        </div>
+        <div class="field-group">
+          <label for="edit-interval">Interval (minutes)</label>
+          <input id="edit-interval" type="number" min="1" max="10080" />
+        </div>
+        <div class="field-group">
+          <label for="edit-selector">Custom CSS Selector</label>
+          <input id="edit-selector" type="text" />
+        </div>
+        <div class="modal-actions">
+          <button id="cancel-edit-btn" class="ghost-btn" type="button">Cancel</button>
+          <button class="primary-btn" type="submit">Save Thresholds</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div id="delete-modal" class="modal-backdrop" hidden>
+    <div class="modal-dialog small-dialog" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title">
+      <h3 id="delete-modal-title">Stop Tracking Product</h3>
+      <p id="delete-modal-copy" class="muted-small"></p>
+      <div class="modal-actions" style="margin-top:1.1rem;">
+        <button id="cancel-delete-btn" class="ghost-btn" type="button">Cancel</button>
+        <button id="confirm-delete-btn" class="danger-btn" type="button">Remove Item</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
   <script src="/app.js"></script>
 </body>
 </html>

@@ -1,46 +1,54 @@
 #!/usr/bin/env python3
-"""Unified Web Dashboard + Background Daemon + CLI for PriceHawk (python-price-tracker-bot)."""
+"""Unified Web Dashboard + Background Daemon + CLI for PriceHawk."""
 
 from __future__ import annotations
 
 import argparse
+import os
+from pathlib import Path
 import sys
 import threading
 import time
 import webbrowser
-from pathlib import Path
 
-from tracker_app.notifiers import NotificationDispatcher
-from tracker_app.server import create_server
-from tracker_app.storage import PriceTrackerStore, TrackerScheduler
+
+def _ensure_venv() -> None:
+    try:
+        import fastapi  # noqa: F401
+        import httpx  # noqa: F401
+        import uvicorn  # noqa: F401
+        return
+    except ImportError:
+        venv_python = Path(__file__).resolve().parent / ".venv" / "bin" / "python"
+        if venv_python.exists() and Path(sys.executable).resolve() != venv_python.resolve():
+            os.execv(str(venv_python), [str(venv_python), *sys.argv])
+        raise
 
 
 def cmd_web(args: argparse.Namespace) -> int:
-    server = create_server(
-        host=args.host,
-        port=args.port,
-        db_path=Path(args.db),
-        start_scheduler=not args.no_scheduler,
-    )
+    _ensure_venv()
+    import uvicorn
+    from tracker_app.api import create_app
+
     url = f"http://{args.host}:{args.port}"
-    print(f"PriceHawk Dashboard & Bot running at {url} (db: {args.db})")
-    print("Press Ctrl+C to stop.")
+    print(f"PriceHawk Commerce Watch running at {url} (Docs: {url}/docs, db: {args.db})")
     if not args.no_browser:
-        threading.Timer(0.6, lambda: webbrowser.open(url)).start()
-    try:
-        server.serve_forever()
-    except KeyboardInterrupt:
-        print("\nShutting down...")
-    finally:
-        server.server_close()
+        threading.Timer(0.9, lambda: webbrowser.open(url)).start()
+
+    app = create_app(db_path=args.db, start_scheduler=not args.no_scheduler)
+    uvicorn.run(app, host=args.host, port=args.port, log_level="warning")
     return 0
 
 
 def cmd_daemon(args: argparse.Namespace) -> int:
+    _ensure_venv()
+    from tracker_app.notifiers import NotificationDispatcher
+    from tracker_app.storage import PriceTrackerStore, TrackerScheduler
+
     store = PriceTrackerStore(args.db)
     dispatcher = NotificationDispatcher()
     scheduler = TrackerScheduler(store, dispatcher, tick_seconds=args.tick)
-    print(f"PriceHawk headless bot running (checking due products every {args.tick}s). Ctrl+C to stop.")
+    print(f"PriceHawk headless bot running (checking every {args.tick}s). Ctrl+C to stop.")
     scheduler.start()
     try:
         while True:
@@ -52,6 +60,9 @@ def cmd_daemon(args: argparse.Namespace) -> int:
 
 
 def cmd_add(args: argparse.Namespace) -> int:
+    _ensure_venv()
+    from tracker_app.storage import PriceTrackerStore
+
     store = PriceTrackerStore(args.db)
     prod = store.add_product(
         url=args.url,
@@ -69,6 +80,10 @@ def cmd_add(args: argparse.Namespace) -> int:
 
 
 def cmd_check(args: argparse.Namespace) -> int:
+    _ensure_venv()
+    from tracker_app.notifiers import NotificationDispatcher
+    from tracker_app.storage import PriceTrackerStore
+
     store = PriceTrackerStore(args.db)
     dispatcher = NotificationDispatcher()
     results = store.check_due_products(dispatcher=dispatcher, force_all=args.all)
@@ -84,6 +99,9 @@ def cmd_check(args: argparse.Namespace) -> int:
 
 
 def cmd_list(args: argparse.Namespace) -> int:
+    _ensure_venv()
+    from tracker_app.storage import PriceTrackerStore
+
     store = PriceTrackerStore(args.db)
     products = store.list_products()
     if not products:

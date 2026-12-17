@@ -8,8 +8,8 @@ import re
 from typing import Any
 from urllib.parse import urljoin, urlparse
 
-from bs4 import BeautifulSoup
-import requests
+from bs4 import BeautifulSoup, FeatureNotFound
+import httpx
 
 DEFAULT_HEADERS = {
     "User-Agent": (
@@ -221,7 +221,10 @@ def extract_product_from_html(
     custom_selector: str = "",
 ) -> ExtractedProduct:
     """Extract product price, title, currency, and availability from HTML using cascading strategies."""
-    soup = BeautifulSoup(html_text, "html.parser")
+    try:
+        soup = BeautifulSoup(html_text, "lxml")
+    except FeatureNotFound:
+        soup = BeautifulSoup(html_text, "html.parser")
     page_title = soup.title.get_text(strip=True) if soup.title else page_url
     og_img_tag = soup.find("meta", property="og:image")
     og_img = urljoin(page_url, og_img_tag["content"]) if og_img_tag and og_img_tag.get("content") else ""
@@ -286,8 +289,28 @@ def fetch_product_price(
     timeout: float = 15.0,
 ) -> ExtractedProduct:
     clean_url = validate_url(url)
-    resp = requests.get(clean_url, headers=DEFAULT_HEADERS, timeout=timeout)
-    resp.raise_for_status()
-    return extract_product_from_html(
-        resp.text, resp.url, custom_selector=custom_selector
-    )
+    host = (urlparse(clean_url).hostname or "").lower()
+
+    if host not in ("127.0.0.1", "localhost", "::1"):
+        try:
+            from curl_cffi import requests as cffi_requests  # type: ignore[import-not-found]
+
+            resp = cffi_requests.get(
+                clean_url,
+                impersonate="chrome",
+                headers=DEFAULT_HEADERS,
+                timeout=timeout,
+            )
+            resp.raise_for_status()
+            return extract_product_from_html(
+                resp.text, str(resp.url), custom_selector=custom_selector
+            )
+        except ImportError:
+            pass
+
+    with httpx.Client(timeout=timeout, follow_redirects=True) as client:
+        resp = client.get(clean_url, headers=DEFAULT_HEADERS)
+        resp.raise_for_status()
+        return extract_product_from_html(
+            resp.text, str(resp.url), custom_selector=custom_selector
+        )

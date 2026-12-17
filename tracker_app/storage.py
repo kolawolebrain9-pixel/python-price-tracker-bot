@@ -188,10 +188,37 @@ class PriceTrackerStore:
         assert prod is not None
         return prod
 
-    def list_products(self) -> list[dict[str, Any]]:
+    def list_products(self, *, include_sparkline: bool = False) -> list[dict[str, Any]]:
         with self._connect() as conn:
             rows = conn.execute("SELECT * FROM products ORDER BY id DESC").fetchall()
-            return [self._serialize_product(r) for r in rows]
+            products = [self._serialize_product(r) for r in rows]
+            if include_sparkline and products:
+                hist_rows = conn.execute(
+                    "SELECT product_id, price FROM price_history ORDER BY id ASC"
+                ).fetchall()
+                by_prod: dict[int, list[float]] = {}
+                for hr in hist_rows:
+                    by_prod.setdefault(hr["product_id"], []).append(hr["price"])
+                for p in products:
+                    p["sparkline"] = by_prod.get(p["id"], [])[-12:]
+            return products
+
+    def get_overview_stats(self) -> dict[str, Any]:
+        products = self.list_products()
+        total = len(products)
+        active = sum(1 for p in products if p["active"])
+        target_met = sum(1 for p in products if p["target_met"])
+        deltas = [p["delta_percent"] for p in products if p["delta_percent"] is not None]
+        avg_delta = round(sum(deltas) / len(deltas), 2) if deltas else 0.0
+        with self._connect() as conn:
+            total_alerts = conn.execute("SELECT COUNT(*) FROM alerts_log").fetchone()[0]
+        return {
+            "total_products": total,
+            "active_products": active,
+            "target_met_count": target_met,
+            "total_alerts": total_alerts,
+            "avg_delta_percent": avg_delta,
+        }
 
     def get_product(self, product_id: int) -> dict[str, Any] | None:
         with self._connect() as conn:
